@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMinSize, IsArray, IsInt, Min, ValidateNested } from 'class-validator';
+import { ArrayMinSize, IsArray, IsInt, IsIn, IsOptional, Min, ValidateNested } from 'class-validator';
 
 export class DetalleVentaDto{
     @IsInt()
@@ -12,6 +12,14 @@ export class DetalleVentaDto{
 }
 
 export class CreateVentaDto {
+    @IsIn(['CONTADO', 'CREDITO'], { message: 'El tipo de pago debe ser CONTADO o CREDITO' })
+    tipoPago!: 'CONTADO' | 'CREDITO';
+
+    @IsOptional()
+    @IsInt()
+    @Min(1)
+    clienteId?: number;
+
     @IsArray()
     @ArrayMinSize(1, { message: 'El carrito debe contener al menos un producto' })
     @ValidateNested({ each: true })

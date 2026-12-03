@@ -9,6 +9,8 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { CategoriaModule } from './categoria/categoria.module';
 import { VentaModule } from './venta/venta.module';
+import { ClienteModule } from './cliente/cliente.module';
+import { AbonoModule } from './abono/abono.module';
 
 @Module({
   imports: [
@@ -26,7 +28,7 @@ import { VentaModule } from './venta/venta.module';
         username: configService.get<string>(DB_USER),
         password: configService.get<string>(DB_PASSWORD),
         database: configService.get<string>(DB_DATABASE),
-        entities: [__dirname + '/**/*.entity{.ts,.js}'],
+        autoLoadEntities: true,
         synchronize: true,
         logging: false, // muestra los queries que se ejecutan en la base de datos
       }),
@@ -42,6 +44,10 @@ import { VentaModule } from './venta/venta.module';
     CategoriaModule,
     
     VentaModule,
+    
+    ClienteModule,
+    
+    AbonoModule,
 
   ],
   controllers: [AppController],

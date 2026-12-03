@@ -6,6 +6,7 @@ import { DetalleVenta } from './entities/detalle-venta.entity';
 import { CreateVentaDto } from './dto/create-venta.dto';
 import { UpdateVentaDto } from './dto/update-venta.dto';
 import { ProductoEntity } from 'src/producto/producto.entity';
+import { Cliente } from 'src/cliente/entities/cliente.entity';
 
 @Injectable()
 export class VentaService {
@@ -22,10 +23,29 @@ export class VentaService {
     await queryRunner.startTransaction();
 
     try {
+      let clienteEntidad: Cliente | null = null;
+
+      if (createVentaDto.tipoPago === 'CREDITO') {
+        if (!createVentaDto.clienteId) {
+          throw new BadRequestException('Debe seleccionar un cliente para registrar una venta a crédito');
+        }
+        clienteEntidad = await queryRunner.manager.findOneBy(Cliente, {
+          id: createVentaDto.clienteId,
+          activo: true,
+        });
+        if (!clienteEntidad) {
+          throw new NotFoundException('El cliente seleccionado no existe o está inactivo');
+        }
+      } else if (createVentaDto.clienteId) {
+        clienteEntidad = await queryRunner.manager.findOneBy(Cliente, {
+          id: createVentaDto.clienteId,
+          activo: true,
+        });
+      }
+
       let totalVenta = 0;
       const detallesEntidad: DetalleVenta[] = [];
 
-      //Primero validamos el stock, descontar inventario y preparar detalles
       for (const item of createVentaDto.detalles) {
         const producto = await queryRunner.manager.findOne(ProductoEntity, {
           where: { id: item.productoId },
@@ -58,11 +78,17 @@ export class VentaService {
         detallesEntidad.push(detalle);
       }
 
+      const esCredito = createVentaDto.tipoPago === 'CREDITO';
       const folio = `VTA-${Date.now()}`;
+
       const nuevaVenta = queryRunner.manager.create(Venta, {
         folio,
         total: totalVenta,
+        saldoPendiente: esCredito ? totalVenta : 0,
+        tipoPago: createVentaDto.tipoPago,
+        estatus: esCredito ? 'PENDIENTE' : 'PAGADO',
         cajero: cajeroEmail,
+        cliente: clienteEntidad,
         detalles: detallesEntidad,
       });
 
@@ -70,7 +96,6 @@ export class VentaService {
 
       await queryRunner.commitTransaction();
       return ventaGuardada;
-
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw error;
@@ -82,6 +107,8 @@ export class VentaService {
   async findAll(): Promise<Venta[]> {
     return await this.ventaRepository.find({
       relations: {
+        cliente: true,
+        abonos: true,
         detalles: {
           producto: true,
         },
@@ -96,6 +123,8 @@ export class VentaService {
     const venta = await this.ventaRepository.findOne({
       where: { id },
       relations: {
+        cliente: true,
+        abonos: true,
         detalles: {
           producto: true,
         },
