@@ -11,6 +11,7 @@ import { CategoriaModule } from './categoria/categoria.module';
 import { VentaModule } from './venta/venta.module';
 import { ClienteModule } from './cliente/cliente.module';
 import { AbonoModule } from './abono/abono.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -48,6 +49,8 @@ import { AbonoModule } from './abono/abono.module';
     ClienteModule,
     
     AbonoModule,
+    
+    DashboardModule,
 
   ],
   controllers: [AppController],
